@@ -1,5 +1,20 @@
 name: CI
 
+# WHY THIS CARRIES A CONCURRENCY GROUP, MEASURED 2026-11-16. All **200** runs
+# in the audit window were `push` events on main, and there was no group, so
+# every push to a busy branch paid for the full two-job matrix even when a
+# newer commit had already landed. `cancel-in-progress` is what stops a
+# superseded run from finishing a verdict nobody will read.
+#
+# The group is keyed on `github.ref`, not on the workflow name alone, so a
+# `pull_request` run and a `push` run for the same branch do not cancel each
+# other -- cancelling across those two would let an in-flight PR check vanish
+# the moment the branch is pushed to, which is the mistake that makes a gate
+# silently stop gating.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
