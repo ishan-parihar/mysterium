@@ -18,10 +18,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Workspace lint
-        run: python3 skills/workspace-lint/scripts/workspace_lint.py --root .
+      # PyYAML BEFORE the lint, not after. `skills/workspace-lint/scripts/workspace_lint.py`
+      # imports `yaml` at module load and exits 2 with "PyYAML required" when it is absent,
+      # so the step below cannot run until this one has. The two were in the opposite order
+      # and every run of this job failed at the first step for 2.5 months (159/159 runs red,
+      # 2026-09-01..2026-11-04), which is why the governance job never once reported a real
+      # governance finding.
       - name: Install doc-governance dependency (PyYAML)
         run: python3 -m pip install --quiet pyyaml
+      - name: Workspace lint
+        run: python3 skills/workspace-lint/scripts/workspace_lint.py --root .
       - name: Doc-governance gates (DG1-DG12)
         run: python3 scripts/arch.py validate
 
